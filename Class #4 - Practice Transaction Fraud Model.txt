@@ -1,0 +1,47 @@
+# Imports
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import precision_score, recall_score, f1_score, roc_auc_score
+
+# Step 1: Generate better synthetic fraud dataset
+np.random.seed(42)
+n_samples = 1000
+
+# Generate features
+data = pd.DataFrame({
+    'amount': np.random.exponential(scale=100, size=n_samples),
+    'new_device': np.random.binomial(1, 0.1, size=n_samples),
+    'foreign_ip': np.random.binomial(1, 0.05, size=n_samples)
+})
+
+# Fraud rules: Higher probability of fraud if new device, foreign IP, or high amount
+data['fraud'] = (
+    (data['amount'] > 150) |
+    (data['new_device'] == 1) |
+    (data['foreign_ip'] == 1)
+).astype(int)
+
+# Add a little noise (flip some labels randomly to simulate real-world noise)
+noise = np.random.binomial(1, 0.05, size=n_samples)
+data['fraud'] = np.where(noise == 1, 1 - data['fraud'], data['fraud'])
+
+# Step 2: Train/Test Split
+X = data[['amount', 'new_device', 'foreign_ip']]
+y = data['fraud']
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
+
+# Step 3: Build Random Forest Model
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+
+# Step 4: Predict and Evaluate
+y_pred = model.predict(X_test)
+print("Precision:", precision_score(y_test, y_pred))
+print("Recall:", recall_score(y_test, y_pred))
+print("F1 Score:", f1_score(y_test, y_pred))
+print("ROC-AUC:", roc_auc_score(y_test, y_pred))
+
+
